@@ -631,15 +631,29 @@
     { label:'Furthest run',           fn:e=>e.runKm,      fmt:v=>`${fmt1(v)}<span class="unit"> km</span>` },
     { label:'Most exercise in a day', fn:exerciseMin,     fmt:v=>`${v}<span class="unit"> min</span>` }
   ];
-  function bestBy(fn){
+  function bestBy(fn, list){
     let top = null;
-    entries.forEach(e=>{ const v = fn(e); if (v===null || v===undefined || !(v>0)) return; if (top===null || v>top) top = v; });
+    (list||entries).forEach(e=>{ const v = fn(e); if (v===null || v===undefined || !(v>0)) return; if (top===null || v>top) top = v; });
     return top;
   }
   function daysWith(fn, value){ return entries.filter(e=> fn(e)===value).map(e=>e.date).sort(); }
-  function lowestWeightEntry(){
-    const w = entries.filter(hasWeight);
-    return w.length ? w.reduce((a,b)=> weightDecimal(b) < weightDecimal(a) ? b : a) : null;
+  function lowestWeightEntry(list){
+    const w = (list||entries).filter(hasWeight);
+    // on a tie the earlier day keeps the record — matching it isn't a new record
+    return w.length ? w.reduce((a,b)=> weightDecimal(b) < weightDecimal(a) || (weightDecimal(b)===weightDecimal(a) && b.date<a.date) ? b : a) : null;
+  }
+  // true only if the entry strictly beats every previous best (ties don't count)
+  function setsNewRecord(entry, others){
+    const beatsDay = DAY_RECORDS.some(r=>{
+      const v = r.fn(entry);
+      if (!(v>0)) return false;
+      const prev = bestBy(r.fn, others);
+      return prev===null || v>prev;
+    });
+    if (beatsDay) return true;
+    if (!hasWeight(entry)) return false;
+    const prevLow = lowestWeightEntry(others);
+    return !prevLow || weightDecimal(entry) < weightDecimal(prevLow);
   }
   function bestMonthBy(fn){
     let top = null;
@@ -666,7 +680,7 @@
     const add = (date, label) => { if (!m.has(date)) m.set(date, []); m.get(date).push(label); };
     DAY_RECORDS.forEach(r=>{
       const top = bestBy(r.fn);
-      if (top!==null) daysWith(r.fn, top).forEach(d=> add(d, r.label));
+      if (top!==null) add(daysWith(r.fn, top)[0], r.label); // first day to hit it keeps the trophy
     });
     const lw = lowestWeightEntry();
     if (lw) add(lw.date, 'Lowest weight');
@@ -953,6 +967,7 @@
   saveBtn.addEventListener('click', ()=>{
     const entry = normaliseEntry(draft);
     entries = entries.filter(e=>e.date!==entry.date);
+    const isRecord = setsNewRecord(entry, entries);
     entries.push(entry);
     const ok = persist();
     expandedWeeks.add(weekStart(entry.date)); expandedWeeks.add(monthStart(entry.date));
@@ -960,7 +975,6 @@
     renderViews();
     errorMsg.classList.add('hidden');
     if (!ok){ errorMsg.textContent = "Couldn't save — storage is full or blocked in this browser."; errorMsg.classList.remove('hidden'); return; }
-    const isRecord = recordDayMap().has(entry.date);
     saveBtn.innerHTML = isRecord ? `${ICONS.check} New record` : `${ICONS.check} Saved`;
     if (isRecord) launchConfetti();
     setTimeout(updateFormHeadState, 1600);
