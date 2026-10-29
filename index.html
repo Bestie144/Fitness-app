@@ -106,6 +106,7 @@
   .pip { width:14px; height:14px; display:inline-block; flex-shrink:0; }
   .pips.pips-grid { display:inline-grid; grid-template-columns:repeat(2,14px); gap:1px; }
   .pips.pips-grid .pip { width:14px; height:14px; }
+  .pips.pips-grid .pip:nth-child(3) { grid-column:1 / -1; justify-self:center; }
   .icon-key { gap:6px 12px; }
   .entry-date .pips { margin-left:6px; }
 
@@ -118,7 +119,9 @@
   .summary { display:grid; grid-template-columns:1fr 1fr; gap:10px 14px; margin:14px 0 16px; padding:12px 14px; background:var(--surface); border-left:3px solid var(--teal); border-radius:6px; }
   .summary .sv, .stat-grid .sv { font-size:16px; font-weight:500; color:var(--ink); line-height:1.3; }
   .summary .sl, .stat-grid .sl { font-size:11px; color:var(--text-muted); margin-top:1px; }
+  .summary > div:last-child:nth-child(odd) { grid-column:1 / -1; }
   .stat-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px 14px; }
+  .stat-grid.three { grid-template-columns:repeat(3,1fr); }
 
   .highlights-card { background:var(--surface); border-left:3px solid var(--amber); border-radius:6px; padding:16px 16px 2px; margin:2px 0 22px; }
   .highlights-head { font-weight:500; font-size:15px; color:var(--ink); margin-bottom:2px; }
@@ -349,25 +352,14 @@
     </div>
     <div id="exHint" class="hint hidden"></div>
 
-    <div class="grid-2">
-      <div>
-        <label class="label" for="waterIn">Water</label>
-        <div class="stepper-row">
-          <button type="button" class="step-btn" id="waterDown" aria-label="One bottle less">&minus;</button>
-          <div class="suffix-wrap water-wrap">
-            <input id="waterIn" type="number" inputmode="numeric" min="0" class="input" placeholder="0" enterkeyhint="next">
-            <span class="suffix">btl</span>
-          </div>
-          <button type="button" class="step-btn" id="waterUp" aria-label="One bottle more">+</button>
-        </div>
+    <label class="label" for="waterIn">Water</label>
+    <div class="stepper-row">
+      <button type="button" class="step-btn" id="waterDown" aria-label="One bottle less">&minus;</button>
+      <div class="suffix-wrap water-wrap">
+        <input id="waterIn" type="number" inputmode="numeric" min="0" class="input" placeholder="0" enterkeyhint="next">
+        <span class="suffix">btl</span>
       </div>
-      <div>
-        <label class="label">Backpack</label>
-        <label class="check-row" for="backpackIn">
-          <input id="backpackIn" type="checkbox" class="check-box">
-          <span class="check-text">Worn today</span>
-        </label>
-      </div>
+      <button type="button" class="step-btn" id="waterUp" aria-label="One bottle more">+</button>
     </div>
     <div id="waterHint" class="hint"></div>
 
@@ -583,11 +575,9 @@
         + '<path d="M11 2.4c1.5 1.5 1.5 3.8 0 4.9v6.4" fill="none"/>',
     run:  '<circle cx="10.4" cy="3.3" r="1.6" fill="none"/>'
         + '<path d="M9.9 6c-1 .5-2.1 1.5-2.6 2.7M7.3 8.7l2.3 1.3.7 3.5M7.3 8.7l-2.6 3.1M10 6.5l2.3 1.2 1.6-.6" fill="none"/>',
-    water:'<path d="M8 2.3c2.5 3.2 3.9 5 3.9 6.8a3.9 3.9 0 0 1-7.8 0c0-1.8 1.4-3.6 3.9-6.8Z" fill="none"/>',
-    bag:  '<rect x="3.4" y="5.5" width="9.2" height="8.1" rx="2.2" fill="none"/>'
-        + '<path d="M6.2 5.5V4.3a1.8 1.8 0 0 1 3.6 0v1.2M5.9 9.7h4.2" fill="none"/>'
+    water:'<path d="M8 2.3c2.5 3.2 3.9 5 3.9 6.8a3.9 3.9 0 0 1-7.8 0c0-1.8 1.4-3.6 3.9-6.8Z" fill="none"/>'
   };
-  const PIP_ALT = { food:'Calories', run:'Exercise', water:'Water', bag:'Backpack' };
+  const PIP_ALT = { food:'Calories', run:'Exercise', water:'Water' };
   function pipSvg(kind, state, label){
     const bad = state==='over' || state==='missed';
     const c = state==='good' ? 'var(--teal)' : bad ? 'var(--danger)' : 'var(--text-muted)';
@@ -602,17 +592,15 @@
       + `<g style="stroke:${c}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${art}</g>${strike}</svg>`;
   }
   function waterVerdict(e){ return (e.water||0) >= waterGoal() ? 'good' : 'missed'; }
-  function backpackVerdict(e){ return e.backpack ? 'good' : 'missed'; }
   const CAL_LABELS = { good:'Calories: under target', over:'Calories: over target', none:'Calories: no limit set or not logged' };
   const EX_LABELS  = { good:'Exercise: logged', missed:'Exercise: none logged' };
   const WATER_LABELS = { good:'Water: goal met', missed:'Water: under goal' };
-  const BAG_LABELS = { good:'Backpack: worn', missed:'Backpack: not worn' };
-  // Four marks per day. In the calendar they sit in a fixed 2x2 grid so position
-  // carries the meaning: calories | exercise on top, water | backpack beneath.
+  // Three marks per day. In the calendar they sit in a fixed triangle so position
+  // carries the meaning: calories | exercise on top, water centred beneath.
   function dayPips(e, layout){
-    const c=calVerdict(e), x=exVerdict(e), w=waterVerdict(e), b=backpackVerdict(e);
+    const c=calVerdict(e), x=exVerdict(e), w=waterVerdict(e);
     const cls = layout==='grid' ? 'pips pips-grid' : 'pips';
-    return `<span class="${cls}">${pipSvg('food',c,CAL_LABELS[c])}${pipSvg('run',x,EX_LABELS[x])}${pipSvg('water',w,WATER_LABELS[w])}${pipSvg('bag',b,BAG_LABELS[b])}</span>`;
+    return `<span class="${cls}">${pipSvg('food',c,CAL_LABELS[c])}${pipSvg('run',x,EX_LABELS[x])}${pipSvg('water',w,WATER_LABELS[w])}</span>`;
   }
 
   // ---------- streaks & personal records ----------
@@ -749,7 +737,7 @@
     exMin=el('exMin'), runKm=el('runKm'), walkMin=el('walkMin'), contMin=el('contMin'), notesInput=el('notesInput'),
     lbUp=el('lbUp'), lbDown=el('lbDown'), splash=el('splash'),
     waterIn=el('waterIn'), waterUp=el('waterUp'), waterDown=el('waterDown'), waterHint=el('waterHint'),
-    backpackIn=el('backpackIn'), tWater=el('tWater'),
+    tWater=el('tWater'),
     exHint=el('exHint'), formTitle=el('formTitle'), todayBtn=el('todayBtn'), prevDayBtn=el('prevDayBtn'), nextDayBtn=el('nextDayBtn'),
     saveBtn=el('saveBtn'), clearBtn=el('clearBtn'), errorMsg=el('errorMsg'),
     themeBtn=el('themeBtn'), tabTracker=el('tabTracker'), trackerView=el('trackerView'), tabLog=el('tabLog'), tabCal=el('tabCal'), tabTrends=el('tabTrends'), tabTargets=el('tabTargets'), shareAllBtn=el('shareAllBtn'),
@@ -830,7 +818,7 @@
     wStone.value = draft.weightStone; wLb.value = draft.weightLb;
     exMin.value = draft.exerciseMin; runKm.value = draft.runKm;
     walkMin.value = draft.walkMin; contMin.value = draft.contRunMin;
-    waterIn.value = draft.water; backpackIn.checked = !!draft.backpack;
+    waterIn.value = draft.water;
     notesInput.value = draft.notes;
     updateExHint(); updateWaterHint(); updateFormHeadState(); updateClearVisibility();
   }
@@ -887,10 +875,6 @@
   waterDown.addEventListener('click', ()=> stepWater(-1));
   waterUp.addEventListener('click', ()=> stepWater(1));
   waterIn.addEventListener('input', updateWaterHint);
-  backpackIn.addEventListener('change', ()=>{
-    draft.backpack = backpackIn.checked;
-    updateClearVisibility();
-  });
   function updateWaterHint(){
     const goal = waterGoal();
     const n = parseNum(draft.water);
@@ -1060,7 +1044,6 @@
     if (e.walkMin!==null) b.push(`Walked ${e.walkMin} min`);
     if (e.contRunMin!==null) b.push(`Continuous run ${e.contRunMin} min`);
     if (e.water!==null) b.push(`Water ${e.water} bottle${e.water===1?'':'s'}`);
-    if (e.backpack) b.push('Backpack done');
     if (b.length) lines.push(b.join('   '));
     if (e.notes) lines.push(e.notes);
     return lines.join('\n');
@@ -1073,7 +1056,6 @@
     if (s.calGood!==null && s.calDays>0) rate.push(`${s.calGood} of ${s.calDays} days under calorie target`);
     if (days.length) rate.push(`${s.exDays} of ${days.length} days exercised`);
     if (days.length) rate.push(`${s.waterDays} of ${days.length} days hit the water goal`);
-    if (s.bagDays>0) rate.push(`${s.bagDays} backpack day${s.bagDays===1?'':'s'}`);
     if (rate.length) lines.push(rate.join(', '));
     const a = [];
     if (s.km>0) a.push(`Ran ${fmt1(s.km)} km`);
@@ -1125,7 +1107,6 @@
       calDays, calGood: settings.calLimit!==null ? days.filter(e=>calVerdict(e)==='good').length : null,
       exDays: days.filter(didExercise).length,
       waterDays: days.filter(e=>waterVerdict(e)==='good').length,
-      bagDays: days.filter(e=>e.backpack).length,
       bottles: sum(e=>e.water),
       wChanged: !!(wFirst && wLast && weightDecimal(wLast)!==weightDecimal(wFirst))
     };
@@ -1161,7 +1142,6 @@
     const detail = [];
     if (e.walkMin!==null) detail.push(`walked ${e.walkMin} min`);
     if (e.contRunMin!==null) detail.push(`continuous run ${e.contRunMin} min`);
-    if (e.backpack) detail.push('backpack');
     return `
       <div class="entry-row">
         <div class="entry-top">
@@ -1202,7 +1182,6 @@
       if (s.calGood!==null && s.calDays>0) bits.push(`${s.calGood}/${s.calDays} under target`);
       if (g.days.length) bits.push(`${s.exDays}/${g.days.length} exercised`);
       if (g.days.length) bits.push(`${s.waterDays}/${g.days.length} hit water`);
-      if (s.bagDays>0) bits.push(`${s.bagDays} backpack`);
       const line2 = [];
       if (s.km>0 || (logGroupMode==='week' && settings.weeklyKm)) line2.push(logGroupMode==='week' && settings.weeklyKm ? `${fmt1(s.km)} of ${fmt1(settings.weeklyKm)} km` : `${fmt1(s.km)} km`);
       if (s.exMin>0) line2.push(`${s.exMin} min`);
@@ -1279,7 +1258,6 @@
           ${summaryCell(s.calGood!==null && s.calDays>0 ? `${s.calGood} of ${s.calDays}` : '—', 'days under calorie target')}
           ${summaryCell(`${s.exDays} of ${n}`, 'days exercised')}
           ${summaryCell(`${s.waterDays} of ${n}`, 'days hit water goal')}
-          ${summaryCell(s.bagDays>0 ? `${s.bagDays} of ${n}` : '—', 'backpack days')}
           ${summaryCell(s.km>0 ? fmt1(s.km)+' km' : '—', 'run this month')}
           ${s.wFirst ? summaryCell(
               s.wChanged ? `${weightLabel(s.wFirst)} → ${weightLabel(s.wLast)}` : weightLabel(s.wFirst),
@@ -1314,7 +1292,6 @@
         <span>${pipSvg('food','good','Calories')} calories</span>
         <span>${pipSvg('run','good','Exercise')} exercise</span>
         <span>${pipSvg('water','good','Water')} water</span>
-        <span>${pipSvg('bag','good','Backpack')} backpack</span>
       </div>
       <div class="cal-key">
         <span>${pipSvg('water','missed','Missed')} struck through means not met</span>
@@ -1393,21 +1370,20 @@
   }
   function streaksHtml(){
     const ex = streakFor(didExercise), cal = streakFor(calStreakDay);
-    const wat = streakFor(e=> waterVerdict(e)==='good'), bag = streakFor(e=> !!e.backpack);
+    const wat = streakFor(e=> waterVerdict(e)==='good');
     const days = n => `${n}<span class="unit"> day${n===1?'':'s'}</span>`;
     const cells =
       (settings.calLimit!==null
         ? summaryCell(days(cal.cur), `under calories &middot; best ${cal.best}`)
         : summaryCell('&mdash;', 'under calories &middot; no limit set')) +
       summaryCell(days(ex.cur), `exercise &middot; best ${ex.best}`) +
-      summaryCell(days(wat.cur), `water goal &middot; best ${wat.best}`) +
-      summaryCell(days(bag.cur), `backpack &middot; best ${bag.best}`);
+      summaryCell(days(wat.cur), `water goal &middot; best ${wat.best}`);
     const foot = entries.length===0
       ? 'Log a day with some exercise to start a streak.'
       : `${exercisedLast7()} of the last 7 days exercised.`;
     const hint = settings.calLimit===null
       ? `<div class="hint">Set a daily calorie limit in <button class="link-btn" data-action="go-targets">Targets</button> to track the calorie streak.</div>` : '';
-    return `<div class="stat-grid">${cells}</div><div class="chart-foot">${foot}</div>${hint}`;
+    return `<div class="stat-grid three">${cells}</div><div class="chart-foot">${foot}</div>${hint}`;
   }
   function recordsHtml(){
     const rows = [];
