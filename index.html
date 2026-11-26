@@ -1445,7 +1445,7 @@
       <div class="section-rule"></div>`;
   }
   function contRunFoot(rows){
-    const runs = rows.filter(e=>e.contRunMin!==null);
+    const runs = rows.filter(e=>e.contRunMin!==null && e.contRunMin>0);
     if (runs.length<2) return '';
     const best = Math.max(...runs.map(e=>e.contRunMin));
     const diff = runs[runs.length-1].contRunMin - runs[0].contRunMin;
@@ -1493,7 +1493,7 @@
       chartBlock('Distance run (km)', asc.filter(e=>e.runKm!==null),
         rows => lineChartSVG(rows.map(e=>e.date), [{data:rows.map(e=>e.runKm), color:'#B97A1F'}], {zeroBase:true, yFormatter:v=>fmt1(v)}),
         'Log a run on at least two days to see a trend.') +
-      chartBlock('Continuous run (min)', asc.filter(e=>e.contRunMin!==null),
+      chartBlock('Continuous run (min)', asc.filter(e=>e.contRunMin!==null && e.contRunMin>0),
         rows => lineChartSVG(rows.map(e=>e.date), [{data:rows.map(e=>e.contRunMin), color:'var(--amber)'}], {zeroBase:true}),
         'Log a continuous run on at least two days to see a trend.', '', contRunFoot(asc)) +
       chartBlock('Exercise time (min)', asc.filter(e=>exerciseMin(e)!==null),
