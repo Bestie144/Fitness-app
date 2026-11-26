@@ -1490,7 +1490,7 @@
             {data:rows.map(e=>e.caloriesOut), color:'var(--teal)'}
           ], {targetY: settings.calLimit}),
         'Log calories on at least two days to see a trend.', legend) +
-      chartBlock('Distance run (km)', asc.filter(e=>e.runKm!==null),
+      chartBlock('Distance run (km)', asc.filter(e=>e.runKm!==null && e.runKm>0),
         rows => lineChartSVG(rows.map(e=>e.date), [{data:rows.map(e=>e.runKm), color:'#B97A1F'}], {zeroBase:true, yFormatter:v=>fmt1(v)}),
         'Log a run on at least two days to see a trend.') +
       chartBlock('Continuous run (min)', asc.filter(e=>e.contRunMin!==null && e.contRunMin>0),
